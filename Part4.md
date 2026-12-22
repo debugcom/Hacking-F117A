@@ -1,5 +1,7 @@
 # Hacking-F117A - Part 4
 
+[Part 5 - Middle East and supply drops](./Part5.md)
+
 We ended Part 3 with secret airstrip missions being offered and playable in Libya, the Persian Gulf, and the North Cape, after patching F-117A. This time, we will do the same for F-19. Since most of the analysis has already been done in F-117A, this article might be a bit shorter than the others, but we're including it here for completeness.
 
 
@@ -81,3 +83,5 @@ Now we are ready - let's load up our patched game and see what happens. Don't fo
   ![Screenshot](Images/start_031.png)
 
 Mission accomplished! By changing 4 bytes in 2 files, we can get the secret airstrip missions in Libya and the North Cape as it was originally documented.
+
+[Part 5 - Middle East and supply drops](./Part5.md)

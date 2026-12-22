@@ -6,6 +6,7 @@ My investigation into mission generation in the Stealth Fighter games by Micropr
 [Part 2 - Fixing the bug (sort of)](./Part2.md) May 24 2022  
 [Part 3 - Really fixing the bug](./Part3.md) Jun 20 2024  
 [Part 4 - Fixing F-19 as well](./Part4.md) Sep 17 2024  
+[Part 5 - Middle East and supply drops](./Part5.md) Dec 22 2026
 
   ![Screenshot](Images/player_000.png)
 
@@ -168,3 +169,4 @@ What about the North Cape? The landing mission simply will not work, even though
 [Part 2 - Fixing the bug (sort of)](./Part2.md)  
 [Part 3 - Really fixing the bug](./Part3.md)  
 [Part 4 - Fixing F-19 as well](./Part4.md)  
+[Part 5 - Middle East and supply drops](./Part5.md)
