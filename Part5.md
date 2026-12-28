@@ -102,7 +102,7 @@ Supply drop missions are broken in F-117A - you can't get credit for completing 
 ```
 While this works for the architecture of the OpenNighthawk project, I propose to patch the executable directly, based on my own analysis of the real issue. To accomplish this, I'll make use of the repos I introduced at the beginning of Part 5: f19re and F117-2.
 
-The f19re project (by xor2003) is the companion project to the [f15se2-re](https://github.com/neuviemeporte/f15se2-re) reverse engineering effort started by neuviemeporte. Neuviemeporte created the tooling which essentially allowed for a near byte-for-byte recreation of the executable binary, and thus the source code which generates such a binary is generally quite good. This tooling was carried over to the f19re project, so we will be studying this as the reference code. In contrast, the F117-2 project (by kylofon) is an independent decompilation project, and we will use the source code there for a comparative analysis of what changed from F-19 to F-117A. In particular, we are interested in why the supply drop missions worked in F-19, but not in F-117A.
+The f19re project (by xor2003) is the companion project to the [f15se2-re](https://github.com/neuviemeporte/f15se2-re) reverse engineering effort started by neuviemeporte. Neuviemeporte created the tooling which essentially allowed for a near byte-for-byte recreation of the executable binary, and thus the source code which generates such a binary is generally quite good. This tooling was carried over to the f19re project, so we will be studying this as the reference code. In contrast, the F117-2 project (by kylofon) is an independent decompilation project, and we will use the source code there for a comparative analysis of what changed from F-19 to F-117A. In particular, we are interested in why the supply drop missions worked in F-19, but not in F-117A. Note that kylofon's project is for v473.03, but my analysis here will be for v473.04.
 
 Let's start by examining the structures related to the weapon systems in F-19. In the file stubs.c, we have a Missile definition, which is used in the frontend weapon selection screen.
 ```
@@ -262,13 +262,13 @@ To fix this bug, we should replace all the instances where specIndex is being co
 
 ### Patching F-117A
 
-Let's look at the decompiler view of F-117A. Here is the line we want to patch, specifically the part which reads iVar9 == 0x1d. This line corresponds to the disassembly view at 6bfe.
+Let's look at the decompiler view of F-117A v473.04. Here is the line we want to patch, specifically the part which reads iVar9 == 0x1d. This line corresponds to the disassembly view at 6d22.
 
   ![Screenshot](Images/decomp_040.png)
 
   ![Screenshot](Images/decomp_041.png)
 
-How is iVar9 initialized? It's initialized here, followed immediately by initializing iVar12. This corresponds to line 6f80: mov word ptr [bp + -0x10], ax.
+How is iVar9 initialized? It's initialized here, followed immediately by initializing iVar12. This corresponds to line 70a4: mov word ptr [bp + -0x12], ax.
 
   ![Screenshot](Images/decomp_042.png)
 
@@ -276,19 +276,19 @@ How is iVar9 initialized? It's initialized here, followed immediately by initial
 
   ![Screenshot](Images/decomp_044.png)
 
-The initialization of iVar12 corresponds to line 6f8a: mov word ptr [bp + -0x22], ax.
+The initialization of iVar12 corresponds to line 70ae: mov word ptr [bp + -0x24], ax.
 
   ![Screenshot](Images/decomp_045.png)
 
   ![Screenshot](Images/decomp_046.png)
 
-So back to line 6bfe: cmp word ptr [bp + -0x10], 0x1d. This line needs to be patched to read: cmp word ptr [bp + -0x22], 0x1d. After patching, the decompiler window now shows iVar12 == 0x1d. If you hadn't guessed by now, iVar9 corresponds to specIndex and iVar12 corresponds to weaponClass.
+So back to line 6d22: cmp word ptr [bp + -0x12], 0x1d. This line needs to be patched to read: cmp word ptr [bp + -0x24], 0x1d. After patching, the decompiler window now shows iVar12 == 0x1d. If you hadn't guessed by now, iVar9 corresponds to specIndex and iVar12 corresponds to weaponClass.
 
   ![Screenshot](Images/decomp_047.png)
 
   ![Screenshot](Images/decomp_048.png)
 
-For those of you who don't have Ghidra installed, the patch consists of changing 1 byte in vgame.exe at file offset 7600 from F0 to DE as shown here.
+For those of you who don't have Ghidra installed, the patch consists of changing 1 byte in vgame.exe at file offset 7724 from EE to DC as shown here.
 
   ![Screenshot](Images/vgame7600.png)
 
@@ -350,88 +350,83 @@ Here is the same code in F-117A, which isn't formatted as nicely, but the idea i
 ```
 And this is the corresponding disassembly.
 ```
-                             LAB_1000_7702                                   XREF[1]:     1000:76f2(j)  
-       1000:7702 83 3e 66        CMP        word ptr [0x3d66],0x0
-                 3d 00
-       1000:7707 7c 69           JL         LAB_1000_7772
-       1000:7709 83 3e 5c        CMP        word ptr [0xe55c],0x0
-                 e5 00
-       1000:770e 74 58           JZ         LAB_1000_7768
-       1000:7710 6b 5e fe 12     IMUL       BX,word ptr [BP + local_4],0x12
-       1000:7714 83 bf 6e        CMP        word ptr [BX + 0x336e],0x6
-                 33 06
-       1000:7719 74 2c           JZ         LAB_1000_7747
-       1000:771b 83 bf 6e        CMP        word ptr [BX + 0x336e],0x4
-                 33 04
-       1000:7720 75 0e           JNZ        LAB_1000_7730
-       1000:7722 8b 1e 66 3d     MOV        BX,word ptr [0x3d66]
-       1000:7726 c1 e3 04        SHL        BX,0x4
-       1000:7729 83 bf a8        CMP        word ptr [BX + 0xb2a8],0x0
-                 b2 00
-       1000:772e 75 17           JNZ        LAB_1000_7747
-                             LAB_1000_7730                                   XREF[1]:     1000:7720(j)  
-       1000:7730 6b 5e fe 12     IMUL       BX,word ptr [BP + local_4],0x12
-       1000:7734 83 bf 6e        CMP        word ptr [BX + 0x336e],0x5
-                 33 05
-       1000:7739 75 37           JNZ        LAB_1000_7772
-       1000:773b ff 36 66 3d     PUSH       word ptr [0x3d66]
-       1000:773f e8 6a 45        CALL       FUN_1000_bcac                                    undefined FUN_1000_bcac()
-       1000:7742 5b              POP        BX
-       1000:7743 0b c0           OR         AX,AX
-       1000:7745 74 2b           JZ         LAB_1000_7772
-                             LAB_1000_7747                                   XREF[2]:     1000:7719(j), 1000:772e(j)  
-       1000:7747 8b 1e 66 3d     MOV        BX,word ptr [0x3d66]
-       1000:774b 6b 76 f8 1c     IMUL       SI,word ptr [BP + local_a],0x1c
-       1000:774f 89 9c 20 3c     MOV        word ptr [SI + 0x3c20],BX
-       1000:7753 c1 e3 04        SHL        BX,0x4
-       1000:7756 8b 87 a4 b2     MOV        AX,word ptr [BX + 0xb2a4]
-       1000:775a 89 84 24 3c     MOV        word ptr [SI + 0x3c24],AX
-       1000:775e 8b 87 a6 b2     MOV        AX,word ptr [BX + 0xb2a6]
-       1000:7762 89 84 26 3c     MOV        word ptr [SI + 0x3c26],AX
-       1000:7766 eb 0a           JMP        LAB_1000_7772
-                             LAB_1000_7768                                   XREF[1]:     1000:770e(j)  
-       1000:7768 6b 5e f8 1c     IMUL       BX,word ptr [BP + local_a],0x1c
-       1000:776c c7 87 20        MOV        word ptr [BX + 0x3c20],0xffff
-                 3c ff ff
-                             LAB_1000_7772                                   XREF[4]:     1000:7707(j), 1000:7739(j), 
-                                                                                          1000:7745(j), 1000:7766(j)  
-       1000:7772 83 7e fe 1d     CMP        word ptr [BP + local_4],0x1d
-       1000:7776 75 10           JNZ        LAB_1000_7788
-       1000:7778 6b 5e f8 1c     IMUL       BX,word ptr [BP + local_a],0x1c
-       1000:777c c7 87 16        MOV        word ptr [BX + 0x3c16],0xc000
-                 3c 00 c0
-       1000:7782 c7 87 12        MOV        word ptr [BX + 0x3c12],0x1
-                 3c 01 00
-                             LAB_1000_7788                                   XREF[1]:     1000:7776(j)  
-       1000:7788 8b 46 f8        MOV        AX,word ptr [BP + local_a]
-       1000:778b a3 4c b0        MOV        [0xb04c],AX
+                        LAB_1000_7826                                   XREF[1]:     1000:7816(j)  
+  1000:7826 83 3E 94        CMP        word ptr [0x3d94],0x0
+  1000:782b 7C 69           JL         LAB_1000_7896
+  1000:782d 83 3E 88        CMP        word ptr [0xe588],0x0
+  1000:7832 74 58           JZ         LAB_1000_788c
+  1000:7834 6B 5E FE 12     IMUL       BX,word ptr [BP + local_4],0x12
+  1000:7838 83 BF A0        CMP        word ptr [BX + 0x33a0],0x6
+  1000:783d 74 2C           JZ         LAB_1000_786b
+  1000:783f 83 BF A0        CMP        word ptr [BX + 0x33a0],0x4
+  1000:7844 75 0E           JNZ        LAB_1000_7854
+  1000:7846 8B 1E 94 3D     MOV        BX,word ptr [0x3d94]
+  1000:784a C1 E3 04        SHL        BX,0x4
+  1000:784d 83 BF D4        CMP        word ptr [BX + 0xb2d4],0x0
+  1000:7852 75 17           JNZ        LAB_1000_786b
+                        LAB_1000_7854                                   XREF[1]:     1000:7844(j)  
+  1000:7854 6B 5E FE 12     IMUL       BX,word ptr [BP + local_4],0x12
+  1000:7858 83 BF A0        CMP        word ptr [BX + 0x33a0],0x5
+  1000:785d 75 37           JNZ        LAB_1000_7896
+  1000:785f FF 36 94 3D     PUSH       word ptr [0x3d94]
+  1000:7863 E8 C5 41        CALL       FUN_1000_ba2b
+  1000:7866 5B              POP        BX
+  1000:7867 0B C0           OR         AX,AX
+  1000:7869 74 2B           JZ         LAB_1000_7896
+                        LAB_1000_786b                                   XREF[2]:     1000:783d(j), 1000:7852(j)  
+  1000:786b 8B 1E 94 3D     MOV        BX,word ptr [0x3d94]
+  1000:786f 6B 76 F8 1C     IMUL       SI,word ptr [BP + local_a],0x1c
+  1000:7873 89 9C 4E 3C     MOV        word ptr [SI + 0x3c4e],BX
+  1000:7877 C1 E3 04        SHL        BX,0x4
+  1000:787a 8B 87 D0 B2     MOV        AX,word ptr [BX + 0xb2d0]
+  1000:787e 89 84 52 3C     MOV        word ptr [SI + 0x3c52],AX
+  1000:7882 8B 87 D2 B2     MOV        AX,word ptr [BX + 0xb2d2]
+  1000:7886 89 84 54 3C     MOV        word ptr [SI + 0x3c54],AX
+  1000:788a EB 0A           JMP        LAB_1000_7896
+                        LAB_1000_788c                                   XREF[1]:     1000:7832(j)  
+  1000:788c 6B 5E F8 1C     IMUL       BX,word ptr [BP + local_a],0x1c
+  1000:7890 C7 87 4E        MOV        word ptr [BX + 0x3c4e],0xffff
+                        LAB_1000_7896                                   XREF[4]:     1000:782b(j), 1000:785d(j), 
+                                                                                     1000:7869(j), 1000:788a(j)  
+  1000:7896 83 7E FE 1D     CMP        word ptr [BP + local_4],0x1d
+  1000:789a 75 10           JNZ        LAB_1000_78ac
+  1000:789c 6B 5E F8 1C     IMUL       BX,word ptr [BP + local_a],0x1c
+  1000:78a0 C7 87 44        MOV        word ptr [BX + 0x3c44],0xc000
+  1000:78a6 C7 87 40        MOV        word ptr [BX + 0x3c40],0x1
+                        LAB_1000_78ac                                   XREF[1]:     1000:789a(j)  
+  1000:78ac 8B 46 F8        MOV        AX,word ptr [BP + local_a]
+  1000:78af A3 7C B0        MOV        [0xb07c],AX
 ```
-Let's rearrange the code bytes from 1000:7766 to 1000:7774 to check against weaponClass, taking into account all the cross referenced jumps into this section. The newly patched code looks like this.
+Let's rearrange the code bytes from 1000:788a to 1000:7898 to check against weaponClass, taking into account all the cross referenced jumps into this section. The newly patched code looks like this.
 ```
-       1000:7707 7c 5f           JL         LAB_1000_7768                   ; was 7c 69 (7772)
-       ...
-       1000:7739 75 2d           JNZ        LAB_1000_7768                   ; was 75 37 (7772)
-       ...
-       1000:7745 74 21           JZ         LAB_1000_7768                   ; was 74 2b (7772)
-       ...
-       1000:7766 90              NOP                                        ; was eb 0a (JMP 7772)
-       1000:7767 90              NOP
-                             LAB_1000_7768                                   XREF[4]:     1000:7707(j), 1000:770e(j),
-                                                                                          1000:7739(j), 1000:7745(j)
-       1000:7768 6b 5e fe 12     IMUL       BX,word ptr [BP + -0x2],0x12    ; was 6b 5e f8 1c
-       1000:776c 83 bf 6e        CMP        word ptr [BX + 0x336e],0x1d     ; was c7 87 20 3c ff (part of MOV)
-                 33 1d
-       1000:7771 75 15           JNZ        LAB_1000_7788                   ; was ff 83 (part of MOV/CMP)
-       1000:7773 eb 03           JMP        LAB_1000_7778                   ; was 7e fe (0x7775 + 0x03 = 0x7778)
+  1000:782b 7C 5F           JL         LAB_1000_788c                    ; was: 7C 69 -> LAB_1000_7896
+  ...
+  1000:785d 75 2D           JNZ        LAB_1000_788c                    ; was: 75 37 -> LAB_1000_7896
+  ...
+  1000:7869 74 21           JZ         LAB_1000_788c                    ; was: 74 2B -> LAB_1000_7896
+  ...
+  1000:788a 90              NOP                                         ; was: EB 0A -> JMP LAB_1000_7896
+  1000:788b 90              NOP                                         ; (falls through into LAB_1000_788c)
+                        LAB_1000_788c                                   XREF[5]: 1000:782b(j), 1000:7832(j),
+                                                                                 1000:785d(j), 1000:7869(j),
+                                                                                 1000:788b(fallthrough)
+  1000:788c 6B 5E FE 12     IMUL       BX,word ptr [BP + local_4],0x12  ; BX = spec * 0x12
+  1000:7890 83 BF A0 33 1D  CMP        word ptr [BX + 0x33a0],0x1d      ; weaponClass == 0x1d (29)
+  1000:7895 75 15           JNZ        LAB_1000_78ac                    ; if != 29, jump to LAB_1000_78ac
+  1000:7897 EB 03           JMP        LAB_1000_789c                    ; if == 29, jump over 3 dead bytes
+  1000:7899 1D 75 10        db         1Dh, 75h, 10h                    ; (untouched / unreachable)
+                        LAB_1000_789c                                   XREF[1]: 1000:7897(j)
+  ...
+                        LAB_1000_78ac                                   XREF[1]: 1000:7895(j)
 ```
-Now all code paths lead to 7768, where we compare against weaponClass instead of specIndex, and we take into account fall throughs via NOPs and jumps. I've consolidated this into the following list of changes.
+Now all code paths lead to 788c, where we compare against weaponClass instead of specIndex, and we take into account fall throughs via NOPs and jumps. I've consolidated this into the following list of changes.
 ```
-  1000:7707 (1 byte): 7C 69 → 7C 5F
-  1000:7739 (1 byte): 75 37 → 75 2D
-  1000:7745 (1 byte): 74 2B → 74 21
-  1000:7766 (15 bytes):
-      Original: EB 0A 6B 5E F8 1C C7 87 20 3C FF FF 83 7E FE
-      Patched:  90 90 6B 5E FE 12 83 BF 6E 33 1D 75 15 EB 03
+  1000:782c (1 byte): 69 → 5F
+  1000:785e (1 byte): 37 → 2D
+  1000:786a (1 byte): 2B → 21
+  1000:788a (15 bytes):
+      Original: EB 0A 6B 5E F8 1C C7 87 4E 3C FF FF 83 7E FE
+      Patched:  90 90 6B 5E FE 12 83 BF A0 33 1D 75 15 EB 03
 ```
 
 
